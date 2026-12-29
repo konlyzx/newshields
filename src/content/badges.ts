@@ -13,10 +13,10 @@ export type CatalogBadge = {
 
 const badges = [
   { id: 'powered-svelte', label: 'Powered by', title: 'Svelte 5', icon: 'svelte', theme: 'sunset', span: 'wide', featured: true },
-  { id: 'built-react', label: 'Built with', title: 'React', icon: 'react_dark', theme: 'ocean' },
+  { id: 'built-react', label: 'Built with', title: 'React', icon: 'react', theme: 'ocean' },
   { id: 'made-with-ts', label: 'Made with', title: 'TypeScript', icon: 'typescript', theme: 'midnight' },
   { id: 'powered-cloudflare', label: 'Deployed on', title: 'Cloudflare', icon: 'cloudflare', theme: 'ember', span: 'normal' },
-  { id: 'edge-vercel', label: 'Deployed on', title: 'Vercel', icon: 'vercel_dark', theme: 'graphite' },
+  { id: 'edge-vercel', label: 'Deployed on', title: 'Vercel', icon: 'vercel', theme: 'graphite' },
   { id: 'open-source', label: 'Open Source', title: 'GitHub', icon: 'github', theme: 'graphite', span: 'tall' },
   { id: 'built-rust', label: 'Built in', title: 'Rust', icon: 'rust', theme: 'ember' },
   { id: 'powered-go', label: 'Built in', title: 'Go', icon: 'go', theme: 'ocean' },

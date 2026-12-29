@@ -2,6 +2,7 @@
   import { Code2, Sparkles, ArrowRight, Copy } from '@lucide/svelte';
   import { toast } from 'svelte-sonner';
   import { copyToClipboard } from '$lib/utils/clipboard';
+  import { allThemes } from '$content/themes';
 
   const ENDPOINT = '/api/badge.svg';
   const BASE_URL = 'https://newshields.vercel.app';
@@ -86,7 +87,7 @@
           Copy example URL
         </button>
         <a
-          href="/create"
+          href="/"
           class="snake-border inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-4 py-2 text-xs font-medium text-white/70 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
         >
           <Sparkles class="h-3.5 w-3.5" />
@@ -152,7 +153,7 @@
       <h3 id="validation">Validation rules</h3>
       <ul>
         <li>Strings are URL-decoded and trimmed before validation.</li>
-        <li>Parameters exceeding max length return <code>400 Bad Request</code>.</li>
+        <li>Parameters exceeding max length are silently truncated.</li>
         <li>Unknown <code>theme</code> values silently fall back to <code>aurora</code>.</li>
         <li>Unknown <code>icon</code> slugs render an empty placeholder rectangle.</li>
       </ul>
@@ -165,13 +166,13 @@
       <p>Eight hand-tuned presets are available. Each defines a surface gradient, accent border, glow color, and text colors for label and title.</p>
 
       <div class="not-prose grid grid-cols-2 gap-2 sm:grid-cols-4 my-6">
-        {#each ['aurora', 'sunset', 'midnight', 'forest', 'ocean', 'plasma', 'graphite', 'candy'] as t (t)}
+        {#each allThemes as t (t.id)}
           <button
             type="button"
-            onclick={() => copy(t, 'Theme name')}
+            onclick={() => copy(t.id, 'Theme name')}
             class="snake-border group flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2.5 text-left ring-1 ring-white/[0.06] transition hover:bg-white/[0.06] hover:ring-white/15"
           >
-            <span class="font-mono text-xs text-white/70 group-hover:text-white">{t}</span>
+            <span class="font-mono text-xs text-white/70 group-hover:text-white">{t.id}</span>
             <Copy class="h-3 w-3 text-white/20 opacity-0 transition group-hover:opacity-100 group-hover:text-white/50" />
           </button>
         {/each}
@@ -231,7 +232,7 @@ pnpm deploy</code></pre>
 
       <div class="not-prose mt-10 flex flex-wrap items-center gap-3">
         <a
-          href="/create"
+          href="/"
           class="snake-border inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-white/70 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
         >
           <Sparkles class="h-4 w-4" />

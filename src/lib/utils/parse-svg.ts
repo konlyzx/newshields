@@ -35,10 +35,35 @@ export function parseSvg(source: string): ParsedSvg | null {
   const height = HEIGHT_RE.exec(attrs)?.[1];
 
   let inner = source.slice(openEnd, closeStart);
-  // Strip XML/DOCTYPE declarations or comments that may have slipped through.
-  inner = inner.replace(/<\?xml[^?]*\?>/g, '').replace(/<!--[\s\S]*?-->/g, '');
-  inner = normalizeIconFills(inner.trim());
+  inner = sanitizeSvgInner(inner);
   return { inner, viewBox, width, height };
+}
+
+/**
+ * Removes executable content from SVG inner XML before inlining:
+ * - `<script>` tags and their content
+ * - SVG event handler attributes (onload, onclick, etc.)
+ * - `javascript:` URIs in href/xlink:href
+ * - `<foreignObject>` elements (can embed HTML/JS)
+ * - XML declarations and HTML comments
+ */
+function sanitizeSvgInner(input: string): string {
+  let s = input;
+  // Strip XML declarations
+  s = s.replace(/<\?xml[^?]*\?>/g, '');
+  // Strip HTML/SGML comments
+  s = s.replace(/<!--[\s\S]*?-->/g, '');
+  // Strip <script> tags and their content (handles self-closing too)
+  s = s.replace(/<script[\s\S]*?<\/script\s*>/gi, '');
+  s = s.replace(/<script\b[^>]*\/>/gi, '');
+  // Strip <foreignObject> elements entirely
+  s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject\s*>/gi, '');
+  // Strip SVG event handler attributes (onload, onclick, onmouseover, etc.)
+  s = s.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
+  // Strip javascript: URIs in href, xlink:href, or similar
+  s = s.replace(/\s(?:href|xlink:href)\s*=\s*"(?:javascript|vbscript|data):[^"]*"/gi, '');
+  s = s.replace(/\s(?:href|xlink:href)\s*=\s*'(?:javascript|vbscript|data):[^']*'/gi, '');
+  return normalizeIconFills(s.trim());
 }
 
 function deriveViewBox(width?: string, height?: string): string {

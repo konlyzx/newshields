@@ -10,10 +10,11 @@
 
   type Props = {
     badge: CatalogBadge;
+    svgHtml?: string;
     class?: string;
   };
 
-  let { badge, class: className }: Props = $props();
+  let { badge, svgHtml, class: className }: Props = $props();
   let copied = $state(false);
   let cardEl: HTMLButtonElement | null = $state(null);
 
@@ -70,7 +71,13 @@
   ></div>
 
   <div class="flex flex-1 items-center justify-center py-2">
-    <BadgeSvg {...params} scale={0.72} class="drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-[1.04]" />
+    {#if svgHtml}
+      <div class="drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-[1.04]">
+        {@html svgHtml}
+      </div>
+    {:else}
+      <BadgeSvg {...params} scale={0.72} class="drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-[1.04]" />
+    {/if}
   </div>
 
   <div class="flex w-full items-center justify-between gap-3 border-t border-white/5 pt-3">

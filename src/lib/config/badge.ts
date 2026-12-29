@@ -3,7 +3,7 @@ export const BADGE_DIMENSIONS = {
   height: 92,
   padding: 22,
   iconSize: 36,
-  borderRadius: 18
+  borderRadius: 14
 } as const;
 
 export const COMPACT_BADGE_DIMENSIONS = {

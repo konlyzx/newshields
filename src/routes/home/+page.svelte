@@ -64,7 +64,7 @@
 
     <div class="reveal mt-14 flex flex-wrap items-center gap-4" data-delay="3">
       <a
-        href="/create"
+        href="/"
         class="snake-border group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-black shadow-[0_8px_30px_-12px_rgba(255,255,255,0.4)] transition hover:bg-white/90"
       >
         <Sparkles class="h-4 w-4" />
@@ -97,7 +97,7 @@
       </p>
     </div>
     <a
-      href="/create"
+      href="/"
       class="hidden items-center gap-1.5 self-end font-mono text-[11px] uppercase tracking-widest text-white/60 transition hover:text-white sm:inline-flex"
     >
       Build your own <ArrowUpRight class="h-3.5 w-3.5" />

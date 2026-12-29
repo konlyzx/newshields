@@ -6,7 +6,6 @@
   import { Toaster } from 'svelte-sonner';
   import Navbar from '$lib/components/layout/Navbar.svelte';
   import Footer from '$lib/components/layout/Footer.svelte';
-  import ColorBends from '$lib/components/core/ColorBends.svelte';
   import { initSmoothScroll } from '$lib/utils/smooth-scroll';
   import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit';
 
@@ -14,8 +13,7 @@
 
   let { children } = $props();
 
-  const isAppShell = $derived($page.url.pathname.startsWith('/create'));
-  const isHome = $derived($page.url.pathname === '/');
+  const isAppShell = $derived($page.url.pathname === '/');
   const transitionKey = $derived(isAppShell ? 'app' : 'site');
 
   onMount(() => initSmoothScroll());
@@ -26,10 +24,6 @@
 </svelte:head>
 
 <div class="relative min-h-screen">
-  {#if isHome}
-    <ColorBends />
-  {/if}
-
   {#if !isAppShell}
     <div class="pointer-events-none fixed inset-0 -z-10">
       <div class="absolute inset-0 dot-bg opacity-70"></div>

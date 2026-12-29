@@ -21,16 +21,25 @@
   const resolvedTheme = $derived(customTheme ?? getTheme(theme));
   const local = $derived(isLocalOnly(icon));
   const fallback = $derived(getIcon(icon));
-  const { width, height, padding, iconSize, borderRadius } = BADGE_DIMENSIONS;
+  const { width, height, padding, iconSize } = BADGE_DIMENSIONS;
   const iconX = padding;
   const iconY = (height - iconSize) / 2;
-  const textX = iconX + iconSize + 16;
+  const textX = iconX + iconSize + 28;
   const labelY = height / 2 - 8;
   const titleY = height / 2 + 18;
+  const framePath = `M 16 1 H ${width - 16} L ${width - 1} 16 V ${height - 16} L ${width - 16} ${height - 1} H 16 L 1 ${height - 16} V 16 Z`;
+  const brandPanelPath = `M 16 1 H 84 L 68 ${height - 1} H 16 L 1 ${height - 16} V 16 Z`;
 
-  const uid = $derived(
-    `${label}|${title}|${icon}|${theme}`.replace(/[^a-z0-9]/gi, '').slice(0, 16)
-  );
+  function quickHash(input: string): string {
+    let h = 2166136261;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  const uid = $derived(quickHash(`${label}|${title}|${icon}|${theme}`));
 
   let remoteIcon = $state<ParsedSvg | null>(null);
   let remoteError = $state(false);
@@ -68,15 +77,6 @@
       <stop offset="0%" stop-color={resolvedTheme.surface.from} />
       <stop offset="100%" stop-color={resolvedTheme.surface.to} />
     </linearGradient>
-    <linearGradient id={`b-${uid}`} x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color={resolvedTheme.border} stop-opacity="0.85" />
-      <stop offset="50%" stop-color={resolvedTheme.accent} stop-opacity="0.6" />
-      <stop offset="100%" stop-color={resolvedTheme.glow} stop-opacity="0.85" />
-    </linearGradient>
-    <radialGradient id={`sh-${uid}`} cx="20%" cy="0%" r="80%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
     {#if backgroundImage}
       <pattern id={`bg-img-${uid}`} x="0" y="0" width="100%" height="100%" patternUnits="userSpaceOnUse" preserveAspectRatio="xMidYMid slice">
         <image href={backgroundImage} x="0" y="0" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
@@ -84,35 +84,11 @@
     {/if}
   </defs>
 
-  <rect
-    x="1"
-    y="1"
-    width={width - 2}
-    height={height - 2}
-    rx={borderRadius}
-    ry={borderRadius}
-    fill={backgroundImage ? `url(#bg-img-${uid})` : `url(#s-${uid})`}
-  />
-  <rect
-    x="1"
-    y="1"
-    width={width - 2}
-    height={height - 2}
-    rx={borderRadius}
-    ry={borderRadius}
-    fill={`url(#sh-${uid})`}
-  />
-  <rect
-    x="1"
-    y="1"
-    width={width - 2}
-    height={height - 2}
-    rx={borderRadius}
-    ry={borderRadius}
-    fill="none"
-    stroke={`url(#b-${uid})`}
-    stroke-width="1.4"
-  />
+  <path d={framePath} fill={backgroundImage ? `url(#bg-img-${uid})` : `url(#s-${uid})`} />
+  <path d={brandPanelPath} fill={resolvedTheme.accent} fill-opacity="0.12" />
+  <path d={`M 84 1 L 68 ${height - 1}`} fill="none" stroke={resolvedTheme.accent} stroke-opacity="0.28" stroke-width="1" />
+  <path d={framePath} fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" />
+  <rect x={iconX - 4} y={iconY - 4} width={iconSize + 8} height={iconSize + 8} rx="10" fill="#08090d" fill-opacity="0.58" stroke="#ffffff" stroke-opacity="0.08" />
 
   <g transform={`translate(${iconX} ${iconY})`}>
     {#if icon === 'newshields'}

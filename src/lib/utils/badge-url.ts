@@ -7,17 +7,32 @@ export type BadgeParams = {
   theme: string;
 };
 
-export function buildBadgeUrl(origin: string, params: BadgeParams): string {
+export type CustomThemeParams = {
+  customFrom?: string;
+  customTo?: string;
+  customBorder?: string;
+  customGlow?: string;
+  customAccent?: string;
+  customLabel?: string;
+  customTitle?: string;
+};
+
+export function buildBadgeUrl(origin: string, params: BadgeParams, custom?: CustomThemeParams): string {
   const u = new URL('/api/badge.svg', origin);
   u.searchParams.set('label', params.label);
   u.searchParams.set('title', params.title);
   u.searchParams.set('icon', params.icon);
   u.searchParams.set('theme', params.theme);
+  if (custom) {
+    for (const [key, value] of Object.entries(custom)) {
+      if (value) u.searchParams.set(key, value);
+    }
+  }
   return u.toString();
 }
 
-export function buildBadgeMarkdown(origin: string, params: BadgeParams): string {
-  const url = buildBadgeUrl(origin, params);
+export function buildBadgeMarkdown(origin: string, params: BadgeParams, custom?: CustomThemeParams): string {
+  const url = buildBadgeUrl(origin, params, custom);
   return `[![${params.label} ${params.title}](${url})](${origin})`;
 }
 

@@ -1,3 +1,5 @@
+import { env } from '$env/dynamic/private';
+
 interface GitHubRepoStats {
   stargazers_count: number;
   forks_count: number;
@@ -17,7 +19,7 @@ export async function getGitHubStats(): Promise<GitHubRepoStats> {
     return cachedStats;
   }
 
-  const token = process.env.GITHUB_TOKEN;
+  const token = env.GITHUB_TOKEN;
   const headers: Record<string, string> = {
     'Accept': 'application/vnd.github.v3+json',
     'User-Agent': 'newshields'

@@ -1,11 +1,19 @@
 import { BADGE_DIMENSIONS, COMPACT_BADGE_DIMENSIONS, BADGE_LIMITS } from '$lib/config/badge';
 import { getIcon, isLocalOnly } from '$content/icons';
-import { getTheme } from '$content/themes';
-import type { BadgeParams } from '$lib/utils/badge-url';
+import { getTheme, type BadgeTheme } from '$content/themes';
+import type { BadgeParams, CustomThemeParams } from '$lib/utils/badge-url';
 import { parseSvg } from '$lib/utils/parse-svg';
 import { svglApiSvgUrl } from '$lib/utils/svgl';
 
 export type { BadgeParams };
+
+const HEX_RE = /^#[0-9a-fA-F]{3,8}$/;
+
+function sanitizeColor(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const v = value.trim();
+  return HEX_RE.test(v) ? v : undefined;
+}
 
 /** In-isolate cache of fetched SVGL svgs (raw text, already parsed-friendly). */
 const remoteSvgCache = new Map<string, Promise<string | null>>();
@@ -14,21 +22,22 @@ async function fetchRemoteSvg(slug: string): Promise<string | null> {
   const key = slug.toLowerCase();
   const hit = remoteSvgCache.get(key);
   if (hit) return hit;
-  const p = (async () => {
-    try {
-      const res = await fetch(svglApiSvgUrl(slug), {
-        // SVGL serves CORS-friendly, immutable assets.
-        headers: { accept: 'image/svg+xml,text/plain,*/*' }
-      });
-      if (!res.ok) return null;
-      const text = await res.text();
-      return text;
-    } catch {
-      return null;
-    }
-  })();
+  const p = doFetchSvg(key);
   remoteSvgCache.set(key, p);
   return p;
+}
+
+async function doFetchSvg(key: string): Promise<string | null> {
+  try {
+    const res = await fetch(svglApiSvgUrl(key), {
+      headers: { accept: 'image/svg+xml,text/plain,*/*' }
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    remoteSvgCache.delete(key);
+    return null;
+  }
 }
 
 const ALLOWED = /^[\w\s.,!?+\-/&():@'#]*$/u;
@@ -36,7 +45,7 @@ const ALLOWED = /^[\w\s.,!?+\-/&():@'#]*$/u;
 export function sanitizeBadgeParams(raw: Partial<Record<keyof BadgeParams, string | null>>): BadgeParams {
   const label = sanitize(raw.label, BADGE_LIMITS.defaultLabel, BADGE_LIMITS.labelMaxLength);
   const title = sanitize(raw.title, BADGE_LIMITS.defaultTitle, BADGE_LIMITS.titleMaxLength);
-  const icon = (raw.icon ?? BADGE_LIMITS.defaultIcon).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const icon = (raw.icon ?? BADGE_LIMITS.defaultIcon).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 100);
   const theme = (raw.theme ?? BADGE_LIMITS.defaultTheme).toLowerCase().replace(/[^a-z0-9-]/g, '');
   
   // For GitHub metrics (stars/forks/issues), allow empty title to be filled later
@@ -68,10 +77,32 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export async function renderBadgeSvg(params: BadgeParams, compact = false): Promise<string> {
-  const theme = getTheme(params.theme);
+export function buildCustomTheme(custom: CustomThemeParams, fallback: BadgeTheme): BadgeTheme | undefined {
+  const from = sanitizeColor(custom.customFrom);
+  const to = sanitizeColor(custom.customTo);
+  const border = sanitizeColor(custom.customBorder);
+  const glow = sanitizeColor(custom.customGlow);
+  const accent = sanitizeColor(custom.customAccent);
+  const label = sanitizeColor(custom.customLabel);
+  const title = sanitizeColor(custom.customTitle);
+  if (!from && !to && !border && !glow && !accent && !label && !title) return undefined;
+  return {
+    id: 'custom',
+    name: 'Custom',
+    description: 'User-defined theme',
+    surface: { from: from ?? fallback.surface.from, to: to ?? fallback.surface.to },
+    border: border ?? fallback.border,
+    glow: glow ?? fallback.glow,
+    text: { label: label ?? fallback.text.label, title: title ?? fallback.text.title },
+    accent: accent ?? fallback.accent,
+    swatch: `linear-gradient(135deg, ${from ?? fallback.surface.from} 0%, ${to ?? fallback.surface.to} 100%)`
+  };
+}
+
+export async function renderBadgeSvg(params: BadgeParams, compact = false, customTheme?: BadgeTheme): Promise<string> {
+  const theme = customTheme ?? getTheme(params.theme);
   const dimensions = compact ? COMPACT_BADGE_DIMENSIONS : BADGE_DIMENSIONS;
-  const { width, height, padding, iconSize, borderRadius } = dimensions;
+  const { width, height, padding, iconSize } = dimensions;
 
   const labelText = escapeXml(params.label);
   const titleText = escapeXml(params.title);
@@ -79,7 +110,12 @@ export async function renderBadgeSvg(params: BadgeParams, compact = false): Prom
 
   const iconX = padding;
   const iconY = (height - iconSize) / 2;
-  const textX = iconX + iconSize + 16;
+  const textX = iconX + iconSize + 28;
+  const cut = Math.min(15, Math.round(height * 0.18));
+  const panelEnd = Math.min(84, Math.round(width * 0.24));
+  const panelBottom = panelEnd - 16;
+  const framePath = `M ${cut} 1 H ${width - cut} L ${width - 1} ${cut} V ${height - cut} L ${width - cut} ${height - 1} H ${cut} L 1 ${height - cut} V ${cut} Z`;
+  const panelPath = `M ${cut} 1 H ${panelEnd} L ${panelBottom} ${height - 1} H ${cut} L 1 ${height - cut} V ${cut} Z`;
 
   const iconMarkup = await renderIconMarkup(params.icon, theme.accent, iconSize);
 
@@ -89,23 +125,16 @@ export async function renderBadgeSvg(params: BadgeParams, compact = false): Prom
       <stop offset="0%" stop-color="${theme.surface.from}" />
       <stop offset="100%" stop-color="${theme.surface.to}" />
     </linearGradient>
-    <linearGradient id="border-${uid}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${theme.border}" stop-opacity="0.85" />
-      <stop offset="50%" stop-color="${theme.accent}" stop-opacity="0.6" />
-      <stop offset="100%" stop-color="${theme.glow}" stop-opacity="0.85" />
-    </linearGradient>
-    <radialGradient id="sheen-${uid}" cx="20%" cy="0%" r="80%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
     <style>
       .badge-label { font-family: 'Inter','Segoe UI',system-ui,sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
       .badge-title { font-family: 'Inter','Segoe UI',system-ui,sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
     </style>
   </defs>
-  <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${borderRadius}" ry="${borderRadius}" fill="url(#surface-${uid})"/>
-  <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${borderRadius}" ry="${borderRadius}" fill="url(#sheen-${uid})"/>
-  <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${borderRadius}" ry="${borderRadius}" fill="none" stroke="url(#border-${uid})" stroke-width="1.4"/>
+  <path d="${framePath}" fill="url(#surface-${uid})"/>
+  <path d="${panelPath}" fill="${theme.accent}" fill-opacity="0.12"/>
+  <path d="M ${panelEnd} 1 L ${panelBottom} ${height - 1}" fill="none" stroke="${theme.accent}" stroke-opacity="0.28" stroke-width="1"/>
+  <path d="${framePath}" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+  <rect x="${iconX - 4}" y="${iconY - 4}" width="${iconSize + 8}" height="${iconSize + 8}" rx="10" fill="#08090d" fill-opacity="0.58" stroke="#ffffff" stroke-opacity="0.08"/>
   <g transform="translate(${iconX} ${iconY})">
     ${iconMarkup}
   </g>
@@ -136,7 +165,7 @@ async function renderIconMarkup(slug: string, accent: string, size: number): Pro
     const remote = await fetchRemoteSvg(slug);
     const parsed = remote ? parseSvg(remote) : null;
     if (parsed) {
-      return `<svg width="${size}" height="${size}" viewBox="${escapeXml(parsed.viewBox)}" preserveAspectRatio="xMidYMid meet">${parsed.inner}</svg>`;
+      return `<svg width="${size}" height="${size}" viewBox="${escapeXml(parsed.viewBox)}" preserveAspectRatio="xMidYMid meet" color="${accent}">${parsed.inner}</svg>`;
     }
   }
   const local = getIcon(slug);

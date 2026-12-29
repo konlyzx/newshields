@@ -52,7 +52,7 @@
       </div>
       <div class="flex items-center gap-5 font-mono text-[10px] uppercase tracking-[0.25em] text-white/40">
         <a href={site.links.github} target="_blank" rel="noopener noreferrer" class="transition hover:text-white">GitHub ↗</a>
-        <a href="/create" class="transition hover:text-white">Builder</a>
+        <a href="/" class="transition hover:text-white">Builder</a>
         <a href="/#api" class="transition hover:text-white">API</a>
       </div>
     </div>

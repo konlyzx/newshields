@@ -3,8 +3,10 @@ import type { RequestHandler } from './$types';
 import {
   renderBadgeSvg,
   sanitizeBadgeParams,
+  buildCustomTheme,
   type BadgeParams
 } from '$lib/server/badge-svg';
+import { getTheme } from '$content/themes';
 import { getBadgeRatelimiter, getClientIdentifier, type UpstashEnv } from '$lib/server/upstash';
 import { getGitHubStats, formatNumber } from '$lib/server/github-stats';
 import { COMPACT_BADGE_DIMENSIONS } from '$lib/config/badge';
@@ -47,6 +49,17 @@ app.get('/api/badge.svg', async (c) => {
   // Handle compact mode from URL parameter
   const isCompact = url.searchParams.get('compact') === 'true';
 
+  // Handle custom theme colors from URL parameters
+  const customTheme = buildCustomTheme({
+    customFrom: url.searchParams.get('customFrom') ?? undefined,
+    customTo: url.searchParams.get('customTo') ?? undefined,
+    customBorder: url.searchParams.get('customBorder') ?? undefined,
+    customGlow: url.searchParams.get('customGlow') ?? undefined,
+    customAccent: url.searchParams.get('customAccent') ?? undefined,
+    customLabel: url.searchParams.get('customLabel') ?? undefined,
+    customTitle: url.searchParams.get('customTitle') ?? undefined
+  }, getTheme(params.theme));
+
   // Handle GitHub metrics: inject real values if label is stars/forks/issues
   const labelLower = params.label.toLowerCase();
   if (['stars', 'forks', 'issues'].includes(labelLower)) {
@@ -57,10 +70,9 @@ app.get('/api/badge.svg', async (c) => {
     else value = stats.open_issues_count;
     
     params.title = formatNumber(value);
-    console.log(`[GitHub Stats] ${labelLower}: ${value}`);
   }
 
-  const svg = await renderBadgeSvg(params, isCompact);
+  const svg = await renderBadgeSvg(params, isCompact, customTheme);
 
   return new Response(svg, {
     status: 200,

@@ -13,8 +13,7 @@ export const site = {
 } as const;
 
 export const navigation = [
-  { label: 'Home', href: '/' },
-  { label: 'Create', href: '/create' },
+  { label: 'Editor', href: '/' },
   { label: 'API', href: '/docs' }
 ] as const;
 
